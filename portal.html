@@ -3,51 +3,102 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LSPD Employee Portal</title>
 <link rel="stylesheet" href="styles.css">
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
+
 <body>
+
 <header class="site-header">
-<a class="brand" href="index.html">
-<div class="seal">LS<span>PD</span></div>
-<div><b>LOS SANTOS</b><strong>POLICE DEPARTMENT</strong><small>MEMBER PORTAL</small></div>
-</a>
-<nav><a href="index.html">PUBLIC WEBSITE</a></nav>
+  <a class="brand" href="index.html">
+    <div class="seal">LS<span>PD</span></div>
+    <div>
+      <b>LOS SANTOS</b>
+      <strong>POLICE DEPARTMENT</strong>
+      <small>MEMBER PORTAL</small>
+    </div>
+  </a>
+
+  <nav>
+    <a href="index.html">PUBLIC WEBSITE</a>
+  </nav>
 </header>
 
 <section class="portal-wrap">
-<div class="portal-card">
-<p class="eyebrow">SECURE MEMBER AREA</p>
-<h1>EMPLOYEE PORTAL</h1>
+  <div class="portal-card">
 
-<div id="auth-area">
-<label>EMAIL ADDRESS</label>
-<input id="email" type="email" placeholder="Your email address">
+    <p class="eyebrow">SECURE MEMBER AREA</p>
+    <h1>EMPLOYEE PORTAL</h1>
 
-<label>PASSWORD</label>
-<input id="password" type="password" placeholder="Password">
+    <!-- LOGIN / REGISTER -->
+    <div id="auth-area">
 
-<button class="btn gold" id="login">LOGIN</button>
-<button class="btn" id="signup">CREATE ACCOUNT</button>
-<p id="message" class="notice"></p>
-</div>
+      <label for="email">EMAIL ADDRESS</label>
+      <input
+        id="email"
+        type="email"
+        placeholder="Your email address"
+        autocomplete="email"
+        required
+      >
 
-<div id="member-area" hidden>
-<h2>WELCOME TO LSPD</h2>
-<p id="member-status"></p>
-<button class="btn gold" id="logout">LOGOUT</button>
-</div>
-</div>
+      <label for="password">PASSWORD</label>
+      <input
+        id="password"
+        type="password"
+        placeholder="Password (minimum 6 characters)"
+        autocomplete="current-password"
+        required
+      >
+
+      <button class="btn gold" id="login" type="button">
+        LOGIN
+      </button>
+
+      <button class="btn" id="signup" type="button">
+        CREATE ACCOUNT
+      </button>
+
+      <p id="message" class="notice" role="status"></p>
+
+    </div>
+
+    <!-- MEMBER AREA -->
+    <div id="member-area" hidden>
+
+      <h2>WELCOME TO LSPD</h2>
+
+      <p id="member-email"></p>
+
+      <p id="member-status"></p>
+
+      <button class="btn gold" id="logout" type="button">
+        LOGOUT
+      </button>
+
+    </div>
+
+  </div>
 </section>
 
 <footer>
-<p>Fictional FiveM roleplay organization. Not affiliated with any real police department or government agency.</p>
+  <p>
+    Fictional FiveM roleplay organization.
+    Not affiliated with any real police department or government agency.
+  </p>
 </footer>
 
 <script>
+
+// ======================================
+// SUPABASE CONFIGURATION
+// ======================================
+
 const SUPABASE_URL = "https://hftnbwyofcigxymwwedp.supabase.co";
+
 const SUPABASE_KEY = "sb_publishable_dn7lrXiJHsNcfdwzH-Z92Q_bINBTu1i";
 
 const client = window.supabase.createClient(
@@ -55,59 +106,247 @@ const client = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+// ======================================
+// ELEMENTS
+// ======================================
+
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+
 const message = document.getElementById("message");
 
-async function refreshSession() {
-  const { data: { session } } = await client.auth.getSession();
+const authArea = document.getElementById("auth-area");
+const memberArea = document.getElementById("member-area");
 
-  if (!session) return;
+const loginButton = document.getElementById("login");
+const signupButton = document.getElementById("signup");
+const logoutButton = document.getElementById("logout");
 
-  document.getElementById("auth-area").hidden = true;
-  document.getElementById("member-area").hidden = false;
+// ======================================
+// MESSAGE
+// ======================================
 
-  const { data: profile } = await client
-    .from("profiles")
-    .select("full_name, rank, status")
-    .eq("id", session.user.id)
-    .maybeSingle();
-
-  document.getElementById("member-status").textContent =
-    profile?.status === "approved"
-      ? "Your account is approved. Welcome, " + (profile.full_name || session.user.email) + "."
-      : "Your account is awaiting administrator approval.";
+function showMessage(text) {
+  message.textContent = text;
 }
 
-document.getElementById("signup").onclick = async () => {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
+// ======================================
+// INPUT VALIDATION
+// ======================================
 
-  const { error } = await client.auth.signUp({ email, password });
+function getCredentials() {
 
-  message.textContent = error
-    ? error.message
-    : "Registration submitted. Check your email and await administrator approval.";
-};
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
 
-document.getElementById("login").onclick = async () => {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  const { error } = await client.auth.signInWithPassword({ email, password });
-
-  if (error) {
-    message.textContent = error.message;
-    return;
+  if (!email || !password) {
+    throw new Error("Please enter both email and password.");
   }
 
-  await refreshSession();
-};
+  if (!emailInput.validity.valid) {
+    throw new Error("Please enter a valid email address.");
+  }
 
-document.getElementById("logout").onclick = async () => {
-  await client.auth.signOut();
-  location.reload();
-};
+  if (password.length < 6) {
+    throw new Error("Password must contain at least 6 characters.");
+  }
+
+  return { email, password };
+}
+
+// ======================================
+// SIGN UP
+// ======================================
+
+signupButton.addEventListener("click", async () => {
+
+  try {
+
+    showMessage("Creating your account...");
+
+    const { email, password } = getCredentials();
+
+    console.log("Signup email:", email);
+    console.log("Password entered:", password.length > 0);
+
+    signupButton.disabled = true;
+
+    const { data, error } = await client.auth.signUp({
+      email: email,
+      password: password
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    if (data.session) {
+      await refreshSession();
+      showMessage("Account created successfully. Await administrator approval.");
+    } else {
+      showMessage(
+        "Registration submitted. Please check your email to confirm your account."
+      );
+    }
+
+  } catch (error) {
+
+    console.error("Signup error:", error);
+    showMessage(error.message || "Registration failed.");
+
+  } finally {
+
+    signupButton.disabled = false;
+
+  }
+
+});
+
+// ======================================
+// LOGIN
+// ======================================
+
+loginButton.addEventListener("click", async () => {
+
+  try {
+
+    showMessage("Signing in...");
+
+    const { email, password } = getCredentials();
+
+    loginButton.disabled = true;
+
+    const { error } = await client.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    await refreshSession();
+
+    showMessage("");
+
+  } catch (error) {
+
+    console.error("Login error:", error);
+    showMessage(error.message || "Login failed.");
+
+  } finally {
+
+    loginButton.disabled = false;
+
+  }
+
+});
+
+// ======================================
+// SESSION CHECK
+// ======================================
+
+async function refreshSession() {
+
+  try {
+
+    const { data, error } = await client.auth.getSession();
+
+    if (error) {
+      throw error;
+    }
+
+    const session = data.session;
+
+    if (!session) {
+      authArea.hidden = false;
+      memberArea.hidden = true;
+      return;
+    }
+
+    authArea.hidden = true;
+    memberArea.hidden = false;
+
+    document.getElementById("member-email").textContent =
+      session.user.email;
+
+    document.getElementById("member-status").textContent =
+      "Loading account status...";
+
+    const { data: profile, error: profileError } = await client
+      .from("profiles")
+      .select("full_name, rank, status")
+      .eq("id", session.user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      throw profileError;
+    }
+
+    if (!profile) {
+      document.getElementById("member-status").textContent =
+        "Your profile could not be found. Please contact an administrator.";
+      return;
+    }
+
+    if (profile.status === "approved") {
+
+      document.getElementById("member-status").textContent =
+        "Account Status: APPROVED | Rank: " +
+        profile.rank +
+        " | Welcome, " +
+        (profile.full_name || session.user.email);
+
+    } else {
+
+      document.getElementById("member-status").textContent =
+        "Account Status: PENDING | Your account is awaiting administrator approval.";
+
+    }
+
+  } catch (error) {
+
+    console.error("Session error:", error);
+
+    document.getElementById("member-status").textContent =
+      "Unable to load your account information. Please try again.";
+
+  }
+
+}
+
+// ======================================
+// LOGOUT
+// ======================================
+
+logoutButton.addEventListener("click", async () => {
+
+  try {
+
+    const { error } = await client.auth.signOut();
+
+    if (error) {
+      throw error;
+    }
+
+    location.reload();
+
+  } catch (error) {
+
+    console.error("Logout error:", error);
+    alert(error.message || "Logout failed.");
+
+  }
+
+});
+
+// ======================================
+// INITIALIZE
+// ======================================
 
 refreshSession();
+
 </script>
+
 </body>
 </html>
